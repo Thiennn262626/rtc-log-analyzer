@@ -1,0 +1,36 @@
+# macOS / OS files
+.DS_Store
+**/.DS_Store
+
+# Environment variables (keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Go binaries, build & test artifacts
+bin/
+dist/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+vendor/
+
+# IDE & Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Log files (ignore runtime/temp logs, keep sample logs used by unit tests & Dockerfile)
+*.log
+!a.log
+!example.log
+
+# Local storage / temp data
+data/
+tmp/
