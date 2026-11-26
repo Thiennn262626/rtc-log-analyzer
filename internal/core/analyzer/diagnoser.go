@@ -3,12 +3,12 @@ package analyzer
 import (
 	"fmt"
 
-	"rtc-log-analyzer/internal/domain"
+	"rtc-log-analyzer/internal/model"
 )
 
 // DiagnoseUser generates 5 quantitative diagnostic Q&As explaining a user's WebRTC audio quality.
-func DiagnoseUser(summary domain.UserAudioSummary, timeline []domain.MinuteAudioMetric) []domain.DiagnosisQA {
-	return []domain.DiagnosisQA{
+func DiagnoseUser(summary model.UserAudioSummary, timeline []model.MinuteAudioMetric) []model.DiagnosisQA {
+	return []model.DiagnosisQA{
 		diagnoseOverall(summary),
 		diagnosePacketLossAndConcealment(summary),
 		diagnoseLatencyAndBitrate(summary, timeline),
@@ -18,11 +18,11 @@ func DiagnoseUser(summary domain.UserAudioSummary, timeline []domain.MinuteAudio
 }
 
 // DiagnoseMeeting aggregates user summaries to produce meeting-wide scores and cross-user diagnosis.
-func DiagnoseMeeting(meetingID string, users []domain.UserAnalysisResult) domain.MeetingDiagnosisReport {
-	report := domain.MeetingDiagnosisReport{
+func DiagnoseMeeting(meetingID string, users []model.UserAnalysisResult) model.MeetingDiagnosisReport {
+	report := model.MeetingDiagnosisReport{
 		MeetingID: meetingID,
 		UserCount: len(users),
-		Users:     make([]domain.UserAudioSummary, 0, len(users)),
+		Users:     make([]model.UserAudioSummary, 0, len(users)),
 	}
 	if len(users) == 0 {
 		return report
@@ -73,7 +73,7 @@ func DiagnoseMeeting(meetingID string, users []domain.UserAnalysisResult) domain
 		scopeStatus = "warning"
 	}
 
-	report.Diagnosis = []domain.DiagnosisQA{
+	report.Diagnosis = []model.DiagnosisQA{
 		{
 			ID:       "meeting_overall",
 			Question: "1. Chất lượng âm thanh trung bình toàn cuộc họp đạt mức nào?",
@@ -93,9 +93,9 @@ func DiagnoseMeeting(meetingID string, users []domain.UserAnalysisResult) domain
 	return report
 }
 
-func diagnoseOverall(s domain.UserAudioSummary) domain.DiagnosisQA {
+func diagnoseOverall(s model.UserAudioSummary) model.DiagnosisQA {
 	if s.SnapshotCount == 0 {
-		return domain.DiagnosisQA{
+		return model.DiagnosisQA{
 			ID:       "overall_quality",
 			Question: "1. Chất lượng âm thanh tổng quan của người dùng đạt mức nào?",
 			Status:   "critical",
@@ -104,7 +104,7 @@ func diagnoseOverall(s domain.UserAudioSummary) domain.DiagnosisQA {
 		}
 	}
 	status := ratingStatus(s.MOS)
-	return domain.DiagnosisQA{
+	return model.DiagnosisQA{
 		ID:       "overall_quality",
 		Question: "1. Chất lượng âm thanh tổng quan của người dùng đạt mức nào?",
 		Status:   status,
@@ -113,9 +113,9 @@ func diagnoseOverall(s domain.UserAudioSummary) domain.DiagnosisQA {
 	}
 }
 
-func diagnosePacketLossAndConcealment(s domain.UserAudioSummary) domain.DiagnosisQA {
+func diagnosePacketLossAndConcealment(s model.UserAudioSummary) model.DiagnosisQA {
 	if s.SnapshotCount == 0 {
-		return domain.DiagnosisQA{
+		return model.DiagnosisQA{
 			ID:       "packet_loss_concealment",
 			Question: "2. Âm thanh có bị giật lag, mất gói hoặc méo tiếng không?",
 			Status:   "info",
@@ -134,7 +134,7 @@ func diagnosePacketLossAndConcealment(s domain.UserAudioSummary) domain.Diagnosi
 		answer = fmt.Sprintf("Có hiện tượng giật nhẹ (Packet Loss: %.2f%%, Jitter: %.2f ms, Active Concealment: %.2f%%).", s.AvgPacketLossRatePct, s.AvgJitterMs, s.AvgActiveConcealmentRatePct)
 	}
 
-	return domain.DiagnosisQA{
+	return model.DiagnosisQA{
 		ID:       "packet_loss_concealment",
 		Question: "2. Âm thanh có bị giật lag, mất gói hoặc méo tiếng không?",
 		Status:   status,
@@ -145,9 +145,9 @@ func diagnosePacketLossAndConcealment(s domain.UserAudioSummary) domain.Diagnosi
 	}
 }
 
-func diagnoseLatencyAndBitrate(s domain.UserAudioSummary, timeline []domain.MinuteAudioMetric) domain.DiagnosisQA {
+func diagnoseLatencyAndBitrate(s model.UserAudioSummary, timeline []model.MinuteAudioMetric) model.DiagnosisQA {
 	if s.SnapshotCount == 0 {
-		return domain.DiagnosisQA{
+		return model.DiagnosisQA{
 			ID:       "network_latency_bitrate",
 			Question: "3. Đường truyền mạng (RTT) và băng thông âm thanh có ổn định không?",
 			Status:   "info",
@@ -174,7 +174,7 @@ func diagnoseLatencyAndBitrate(s domain.UserAudioSummary, timeline []domain.Minu
 		answer = fmt.Sprintf("Mạng có thời điểm tăng độ trễ (Avg RTT: %.1f ms, đạt đỉnh %.1f ms tại phút %d).", s.AvgRTTMs, s.MaxRTTMs, maxRTTMinute)
 	}
 
-	return domain.DiagnosisQA{
+	return model.DiagnosisQA{
 		ID:       "network_latency_bitrate",
 		Question: "3. Đường truyền mạng (RTT) và băng thông âm thanh có ổn định không?",
 		Status:   status,
@@ -184,7 +184,7 @@ func diagnoseLatencyAndBitrate(s domain.UserAudioSummary, timeline []domain.Minu
 	}
 }
 
-func diagnoseAudioSignalAndMic(s domain.UserAudioSummary) domain.DiagnosisQA {
+func diagnoseAudioSignalAndMic(s model.UserAudioSummary) model.DiagnosisQA {
 	status := "good"
 	answer := "Tín hiệu micro gửi đi và âm thanh nhận về đều có năng lượng hoạt động bình thường."
 
@@ -203,7 +203,7 @@ func diagnoseAudioSignalAndMic(s domain.UserAudioSummary) domain.DiagnosisQA {
 			safeDiv(float64(s.TotalSilentConcealedSamples), float64(s.TotalSamplesReceived))*100.0)
 	}
 
-	return domain.DiagnosisQA{
+	return model.DiagnosisQA{
 		ID:       "mic_and_energy",
 		Question: "4. Micro và mức năng lượng âm thanh có hoạt động bình thường không?",
 		Status:   status,
@@ -213,9 +213,9 @@ func diagnoseAudioSignalAndMic(s domain.UserAudioSummary) domain.DiagnosisQA {
 	}
 }
 
-func diagnoseDirectionAndWorstMinute(s domain.UserAudioSummary, timeline []domain.MinuteAudioMetric) domain.DiagnosisQA {
+func diagnoseDirectionAndWorstMinute(s model.UserAudioSummary, timeline []model.MinuteAudioMetric) model.DiagnosisQA {
 	if len(timeline) == 0 {
-		return domain.DiagnosisQA{
+		return model.DiagnosisQA{
 			ID:       "direction_and_bottleneck",
 			Question: "5. Vấn đề chính (nếu có) nằm ở chiều gửi/nhận nào và thời điểm nào?",
 			Status:   "info",
@@ -241,7 +241,7 @@ func diagnoseDirectionAndWorstMinute(s domain.UserAudioSummary, timeline []domai
 		status = "warning"
 	}
 
-	return domain.DiagnosisQA{
+	return model.DiagnosisQA{
 		ID:       "direction_and_bottleneck",
 		Question: "5. Điểm yếu nằm ở chiều gửi/nhận nào và phút nào chất lượng thấp nhất?",
 		Status:   status,

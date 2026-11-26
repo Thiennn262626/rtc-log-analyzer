@@ -3,7 +3,7 @@ package analyzer
 import (
 	"math"
 
-	"rtc-log-analyzer/internal/domain"
+	"rtc-log-analyzer/internal/model"
 )
 
 // CalculateMOS computes Mean Opinion Score (1.0 - 4.5) using a simplified ITU-T G.107 E-model.
@@ -31,7 +31,7 @@ func CalculateMOS(rttMs, jitterMs, packetLossPct float64) float64 {
 }
 
 // ScoreMetrics100 scores each audio metric dimension on a 0-100 scale and computes their average.
-func ScoreMetrics100(m domain.MinuteAudioMetric) domain.MetricScores100 {
+func ScoreMetrics100(m model.MinuteAudioMetric) model.MetricScores100 {
 	lossScore := scorePacketLoss(m.PacketLossRatePct)
 	rttScore := scoreRTT(m.AudioRTTMs)
 	jitterScore := scoreJitter(m.JitterMs)
@@ -42,7 +42,7 @@ func ScoreMetrics100(m domain.MinuteAudioMetric) domain.MetricScores100 {
 
 	avg := (lossScore + rttScore + jitterScore + jbScore + concealScore + bitrateScore + activityScore) / 7.0
 
-	return domain.MetricScores100{
+	return model.MetricScores100{
 		PacketLossScore:        round2(lossScore),
 		BitrateScore:           round2(bitrateScore),
 		JitterScore:            round2(jitterScore),

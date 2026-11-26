@@ -6,8 +6,8 @@ import (
 	"io"
 	"sync"
 
-	"rtc-log-analyzer/internal/domain"
-	"rtc-log-analyzer/internal/parser"
+	"rtc-log-analyzer/internal/model"
+	"rtc-log-analyzer/internal/core/parser"
 )
 
 // StreamInput defines a single user's WebRTC log stream to be analyzed concurrently.
@@ -17,7 +17,7 @@ type StreamInput struct {
 }
 
 // AnalyzeLogStream parses a single WebRTC log stream line-by-line and produces minute timelines, scores, MOS, and diagnosis.
-func AnalyzeLogStream(ctx context.Context, meetingID, userID string, r io.Reader) (*domain.UserAnalysisResult, error) {
+func AnalyzeLogStream(ctx context.Context, meetingID, userID string, r io.Reader) (*model.UserAnalysisResult, error) {
 	streamParser := parser.NewStreamParser()
 	agg := NewAggregator()
 
@@ -32,7 +32,7 @@ func AnalyzeLogStream(ctx context.Context, meetingID, userID string, r io.Reader
 	timeline, summary := agg.Finalize(meetingID, userID)
 	diagnosis := DiagnoseUser(summary, timeline)
 
-	return &domain.UserAnalysisResult{
+	return &model.UserAnalysisResult{
 		Summary:   summary,
 		Timeline:  timeline,
 		Diagnosis: diagnosis,
@@ -45,12 +45,12 @@ func AnalyzeBatchConcurrent(
 	meetingID string,
 	inputs []StreamInput,
 	maxConcurrency int,
-) (domain.MeetingDiagnosisReport, []domain.UserAnalysisResult, error) {
+) (model.MeetingDiagnosisReport, []model.UserAnalysisResult, error) {
 	if maxConcurrency <= 0 {
 		maxConcurrency = 5
 	}
 
-	results := make([]domain.UserAnalysisResult, len(inputs))
+	results := make([]model.UserAnalysisResult, len(inputs))
 	errs := make([]error, len(inputs))
 
 	sem := make(chan struct{}, maxConcurrency)
@@ -87,7 +87,7 @@ func AnalyzeBatchConcurrent(
 
 	wg.Wait()
 
-	validResults := make([]domain.UserAnalysisResult, 0, len(inputs))
+	validResults := make([]model.UserAnalysisResult, 0, len(inputs))
 	var firstErr error
 	for i, err := range errs {
 		if err != nil {
@@ -100,7 +100,7 @@ func AnalyzeBatchConcurrent(
 	}
 
 	if len(validResults) == 0 && firstErr != nil {
-		return domain.MeetingDiagnosisReport{}, nil, firstErr
+		return model.MeetingDiagnosisReport{}, nil, firstErr
 	}
 
 	meetingReport := DiagnoseMeeting(meetingID, validResults)

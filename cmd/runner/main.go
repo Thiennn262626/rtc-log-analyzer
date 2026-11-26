@@ -5,12 +5,11 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"os"
 	"time"
 
-	"rtc-log-analyzer/internal/analyzer"
 	"rtc-log-analyzer/internal/config"
-	minioclient "rtc-log-analyzer/internal/infrastructure/minio"
+	"rtc-log-analyzer/internal/core/analyzer"
+	"rtc-log-analyzer/internal/db"
 )
 
 func main() {
@@ -20,7 +19,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
-	s3Client, err := minioclient.NewClient(cfg)
+	s3Client, err := db.NewMinIOClient(cfg)
 	if err != nil {
 		log.Fatalf("MinIO connect error: %v", err)
 	}
@@ -29,23 +28,21 @@ func main() {
 		log.Fatalf("EnsureBucket error: %v", err)
 	}
 
-	// Ensure sample logs exist in MinIO
 	sampleFiles := []struct {
 		userID    string
-		localPath string
 		objectKey string
 	}{
-		{userID: "user-example", localPath: "example.log", objectKey: "samples/example.log"},
-		{userID: "user-a", localPath: "a.log", objectKey: "samples/a.log"},
+		{userID: "user-example", objectKey: "samples/example.log"},
+		{userID: "user-a", objectKey: "samples/a.log"},
 	}
 
 	inputs := make([]analyzer.StreamInput, 0, len(sampleFiles))
 	for _, f := range sampleFiles {
-		if _, err := os.Stat(f.localPath); err == nil {
-			if err := s3Client.UploadFile(ctx, cfg.S3BucketName, f.objectKey, f.localPath); err != nil {
-				log.Fatalf("Upload %s error: %v", f.localPath, err)
-			}
-		}
+		// if _, err := os.Stat(f.localPath); err == nil {
+		// 	if err := s3Client.UploadFile(ctx, cfg.S3BucketName, f.objectKey, f.localPath); err != nil {
+		// 		log.Fatalf("Upload %s error: %v", f.localPath, err)
+		// 	}
+		// }
 
 		objKey := f.objectKey
 		inputs = append(inputs, analyzer.StreamInput{
@@ -56,7 +53,6 @@ func main() {
 		})
 	}
 
-	// Run concurrent batch analysis across all user streams
 	meetingReport, userResults, batchErr := analyzer.AnalyzeBatchConcurrent(ctx, "meeting-demo-001", inputs, 4)
 	if batchErr != nil {
 		log.Printf("Batch warning: %v\n", batchErr)

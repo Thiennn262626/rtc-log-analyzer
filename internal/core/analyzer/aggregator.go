@@ -4,8 +4,8 @@ import (
 	"math"
 	"sort"
 
-	"rtc-log-analyzer/internal/domain"
-	"rtc-log-analyzer/internal/parser"
+	"rtc-log-analyzer/internal/model"
+	"rtc-log-analyzer/internal/core/parser"
 )
 
 const opusSampleRateHz = 48000.0
@@ -227,14 +227,14 @@ func (a *Aggregator) AddSnapshot(report parser.SnapshotReport) {
 }
 
 // Finalize computes ordered 1-minute metrics and session-level summary with MOS and 100-point scores.
-func (a *Aggregator) Finalize(meetingID, userID string) ([]domain.MinuteAudioMetric, domain.UserAudioSummary) {
+func (a *Aggregator) Finalize(meetingID, userID string) ([]model.MinuteAudioMetric, model.UserAudioSummary) {
 	keys := make([]int64, 0, len(a.buckets))
 	for k := range a.buckets {
 		keys = append(keys, k)
 	}
 	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
 
-	timeline := make([]domain.MinuteAudioMetric, 0, len(keys))
+	timeline := make([]model.MinuteAudioMetric, 0, len(keys))
 
 	var (
 		sumSummaryJitter        float64
@@ -248,7 +248,7 @@ func (a *Aggregator) Finalize(meetingID, userID string) ([]domain.MinuteAudioMet
 		totalOutboundDuration   float64
 	)
 
-	summary := domain.UserAudioSummary{
+	summary := model.UserAudioSummary{
 		MeetingID:        meetingID,
 		UserID:           userID,
 		SnapshotCount:    a.snapshotCount,
@@ -299,7 +299,7 @@ func (a *Aggregator) Finalize(meetingID, userID string) ([]domain.MinuteAudioMet
 			activeConcealRatePct = (float64(activeConc) / float64(acc.totalSamplesReceived)) * 100.0
 		}
 
-		m := domain.MinuteAudioMetric{
+		m := model.MinuteAudioMetric{
 			MinuteIndex:              idx + 1,
 			BucketTimestampMs:        acc.bucketTimestampMs,
 			SampleCount:              acc.sampleCount,
@@ -391,7 +391,7 @@ func (a *Aggregator) Finalize(meetingID, userID string) ([]domain.MinuteAudioMet
 	}
 
 	summary.MOS = CalculateMOS(summary.AvgRTTMs, summary.AvgJitterMs, summary.AvgPacketLossRatePct)
-	summary.Scores = ScoreMetrics100(domain.MinuteAudioMetric{
+	summary.Scores = ScoreMetrics100(model.MinuteAudioMetric{
 		PacketsSent:              summary.TotalPacketsSent,
 		PacketsReceived:          summary.TotalPacketsReceived,
 		PacketLossRatePct:        summary.AvgPacketLossRatePct,

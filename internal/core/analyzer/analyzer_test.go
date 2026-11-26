@@ -10,7 +10,7 @@ import (
 )
 
 func TestAnalyzeExampleLogFile(t *testing.T) {
-	logPath := filepath.Join("..", "..", "example.log")
+	logPath := filepath.Join("..", "..", "..", "example.log")
 	f, err := os.Open(logPath)
 	if err != nil {
 		t.Fatalf("failed to open %s: %v", logPath, err)
